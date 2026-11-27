@@ -60,7 +60,6 @@ export const markNotificationAsRead = async (c: Context) => {
   if (!notificationId) {
     return c.json({ error: "Notification ID is required" }, 400);
   }
-
   const notification = await markNotificationAsReadRepository(
     notificationId,
     user.id,
