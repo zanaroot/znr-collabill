@@ -12,7 +12,10 @@ import {
   createSession,
   deleteSessionByToken,
 } from "@/http/repositories/session.repository";
-import { findUserByEmail } from "@/http/repositories/user.repository";
+import {
+  findUserByEmail,
+  findUserByIdentifier,
+} from "@/http/repositories/user.repository";
 import { issueEmailVerification } from "@/http/services/email-verification.service";
 import { getFutureDate } from "@/lib/date";
 import { logError } from "@/lib/sentry";
@@ -121,17 +124,20 @@ export const login = factory.createHandlers(
   zValidator("json", signInSchema),
   async (c) => {
     try {
-      const { email, password } = c.req.valid("json");
-      const user = await findUserByEmail(email);
+      const { identifier, password } = c.req.valid("json");
+
+      // Find user by name, email or phone number.
+      // Returns null when no unique match exists.
+      const user = await findUserByIdentifier(identifier);
 
       if (!user) {
-        return c.json({ error: "User not found", success: false }, 404);
+        return c.json({ error: "Invalid credentials", success: false }, 401);
       }
 
       const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
 
       if (!isPasswordValid) {
-        return c.json({ error: "Invalid password", success: false }, 401);
+        return c.json({ error: "Invalid credentials", success: false }, 401);
       }
 
       const userOrgs = await getUserOrganizations(user.id);
@@ -168,7 +174,9 @@ export const login = factory.createHandlers(
         action: "login",
         email: undefined,
       });
+
       console.error("Sign in error:", error);
+
       return c.json({ error: "Something went wrong", success: false }, 500);
     }
   },

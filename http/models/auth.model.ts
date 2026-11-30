@@ -4,7 +4,7 @@ import type { Role } from "@/http/models/user.model";
 const emailSchema = z.string().trim().toLowerCase().pipe(z.email());
 
 export const signInSchema = z.object({
-  email: emailSchema,
+  identifier: z.string().trim().min(1, "Identifier is required"),
   password: z.string().min(8),
 });
 
