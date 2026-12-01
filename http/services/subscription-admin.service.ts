@@ -1,6 +1,6 @@
 "server only";
 
-import { addDays, addMonths, addYears } from "date-fns";
+import { addDays, addMonths, addYears, startOfDay } from "date-fns";
 import { logAudit } from "@/http/actions/audit.action";
 import type {
   AdminCancelInput,
@@ -227,7 +227,7 @@ export const adminExtendSubscription = async (
   const now = new Date();
   const base =
     subscription.currentPeriodEnd &&
-    subscription.currentPeriodEnd.getTime() > now.getTime()
+    subscription.currentPeriodEnd.getTime() >= startOfDay(now).getTime()
       ? subscription.currentPeriodEnd
       : now;
   const currentPeriodEnd = addDays(base, input.days);
