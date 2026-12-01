@@ -273,3 +273,61 @@ export const upsertCollaboratorRate = async (
     return newRate;
   }
 };
+
+export const findUserByIdentifier = async (identifier: string) => {
+  const normalizedIdentifier = identifier.trim();
+
+  if (!normalizedIdentifier) {
+    return null;
+  }
+
+  // 1. Identifier de type email
+  if (normalizedIdentifier.includes("@")) {
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(sql`LOWER(${users.email}) = ${normalizedIdentifier.toLowerCase()}`)
+      .limit(2);
+
+    return user ?? null;
+  }
+
+  // 2. Identifier de type numéro de téléphone
+  const digits = normalizedIdentifier.replace(/\D/g, "");
+
+  // Convertit 261XXXXXXXXX en 0XXXXXXXXX.
+  const normalizedPhone = digits.startsWith("261")
+    ? `0${digits.slice(3)}`
+    : digits;
+
+  if (/^0\d{9}$/.test(normalizedPhone)) {
+    const storedPhoneDigits = sql`
+      regexp_replace(COALESCE(${users.phoneNumber}, ''), '[^0-9]', '', 'g')
+    `;
+
+    const storedPhoneNormalized = sql`
+      CASE
+        WHEN ${storedPhoneDigits} LIKE '261%'
+        THEN '0' || substring(${storedPhoneDigits} FROM 4)
+        ELSE ${storedPhoneDigits}
+      END
+    `;
+
+    const matchedUsers = await db
+      .select()
+      .from(users)
+      .where(sql`${storedPhoneNormalized} = ${normalizedPhone}`)
+      .limit(2);
+
+    return matchedUsers.length === 1 ? matchedUsers[0] : null;
+  }
+
+  // 3. Identifier de type nom
+  const matchedUsers = await db
+    .select()
+    .from(users)
+    .where(sql`LOWER(${users.name}) = ${normalizedIdentifier.toLowerCase()}`)
+    .limit(2);
+
+  return matchedUsers.length === 1 ? matchedUsers[0] : null;
+};

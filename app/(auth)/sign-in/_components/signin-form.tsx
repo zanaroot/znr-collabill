@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { client } from "@/packages/hono";
 
 type DataType = {
-  email: string;
+  identifier: string;
   password: string;
 };
 
@@ -20,15 +20,18 @@ export const SignInForm = () => {
       const res = await client.api.auth.login.$post({
         json: values,
       });
+
       const result = (await res.json()) as {
         success?: boolean;
         error?: string;
         orgCount?: number;
         platformAdmin?: boolean;
       };
+
       if (!res.ok) {
         throw new Error(result.error || "Something went wrong.");
       }
+
       return result;
     },
     onSuccess: (data) => {
@@ -63,6 +66,7 @@ export const SignInForm = () => {
         <Typography.Title level={2} className="auth-card-title">
           Welcome back
         </Typography.Title>
+
         <Typography.Text type="secondary" className="auth-card-subtitle">
           Sign in to your account to continue
         </Typography.Text>
@@ -70,11 +74,17 @@ export const SignInForm = () => {
 
       <Form layout="vertical" onFinish={onFinish} size="large">
         <Form.Item
-          name="email"
-          rules={[{ required: true, message: "Please input your email!" }]}
+          name="identifier"
+          rules={[
+            {
+              required: true,
+              whitespace: true,
+              message: "Please enter your name, email or phone number!",
+            },
+          ]}
         >
           <Input
-            placeholder="Email address"
+            placeholder="Name, email or phone number"
             prefix={
               <svg
                 width="18"
@@ -86,10 +96,10 @@ export const SignInForm = () => {
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 role="img"
-                aria-label="Email"
+                aria-label="User"
               >
-                <rect x="2" y="4" width="20" height="16" rx="2" />
-                <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
               </svg>
             }
           />
@@ -97,7 +107,12 @@ export const SignInForm = () => {
 
         <Form.Item
           name="password"
-          rules={[{ required: true, message: "Please input your password!" }]}
+          rules={[
+            {
+              required: true,
+              message: "Please input your password!",
+            },
+          ]}
         >
           <Input.Password
             placeholder="Password"
@@ -145,6 +160,7 @@ export const SignInForm = () => {
         <Typography.Text type="secondary">
           Don&apos;t have an account?{" "}
         </Typography.Text>
+
         <Link href="/sign-up" className="auth-link-bold">
           Get started
         </Link>
